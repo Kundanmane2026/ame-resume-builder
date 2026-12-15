@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AME Resume Builder</title>
+<meta name="description" content="Free resume builder for Aircraft Maintenance Engineers (AME). Fill in your licence, type ratings and experience, preview live and download a PDF. Your data never leaves your device.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈️</text></svg>">
+<style>
+:root{--ink:#14202e;--muted:#5b6878;--line:#dfe4ea;--bg:#f3f5f8;--card:#fff;--brand:#0b4f8a;--brand2:#e8f1fa;--danger:#b42318}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+.top small{opacity:.8}
+.top .sp{flex:1}
+.btn{border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600;background:#fff;color:var(--brand)}
+.btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
+.btn.primary{background:#ffb020;color:#1b1300}
+.tabs{display:none}
+.app{display:grid;grid-template-columns:minmax(340px,480px) 1fr;gap:16px;padding:16px;max-width:1500px;margin:auto}
+.form details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+.form summary{cursor:pointer;padding:12px 14px;font-weight:700;list-style:none;display:flex;justify-content:space-between}
+.form summary::after{content:"▾";color:var(--muted)}
+.form details:not([open]) summary::after{content:"▸"}
+.form .in{padding:0 14px 14px}
+.hint{color:var(--muted);font-size:13px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.fld.full{grid-column:1/-1}
+.fld input,.fld textarea,.fld select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink);font-size:15px;width:100%}
+.fld textarea{resize:vertical;min-height:70px}
+.fld input:focus,.fld textarea:focus{outline:2px solid var(--brand);border-color:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:20px;padding:5px 10px;font-size:14px;cursor:pointer;color:var(--ink)}
+.chip:has(input:checked){background:var(--brand2);border-color:var(--brand)}
+.entry{border:1px dashed var(--line);border-radius:10px;padding:10px;margin-bottom:10px}
+.entry-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px;color:var(--muted)}
+.entry-head button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 8px;margin-left:4px;cursor:pointer}
+.entry-head button.del{color:var(--danger)}
+.add{width:100%;border:1px dashed var(--brand);background:var(--brand2);color:var(--brand);border-radius:8px;padding:8px;font-weight:600;cursor:pointer}
+.link{background:none;border:0;color:var(--brand);text-decoration:underline;cursor:pointer;padding:0;font-size:13px}
+.photo-row{display:flex;align-items:center;gap:10px}
+.photo-row img{width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.side-panel{position:sticky;top:64px;align-self:start;min-width:0}
+.designs{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+.designs label{font-size:13px;color:var(--muted);margin-right:4px}
+.designs button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 14px;cursor:pointer;font-weight:600}
+.designs button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+.stage{overflow:hidden;background:#dde3ea;border-radius:12px;padding:12px}
+.scaler{transform-origin:top left}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+footer{text-align:center;font-size:12px;color:var(--muted);padding:10px 16px 24px}
+
+/* ---------- RESUME (A4) ---------- */
+.paper{width:794px;min-height:1123px;background:#fff;color:#1d2733;padding:44px 48px;box-shadow:0 2px 14px rgba(0,0,0,.15);font:12.5px/1.45 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.paper h1{margin:0;font-size:26px;letter-spacing:.3px}
+.paper .r-title{font-size:13.5px;font-weight:600;color:var(--brand);margin-top:2px}
+.paper .r-contact{color:#4a5563;font-size:12px;margin-top:6px}
+.paper .r-photo{width:92px;height:110px;object-fit:cover;border-radius:6px}
+.paper h2{font-size:12.5px;text-transform:uppercase;letter-spacing:1.2px;color:var(--brand);margin:0 0 6px}
+.r-sec{margin-top:14px}
+.r-sec p{margin:0 0 4px}
+.r-sec ul{margin:2px 0 0;padding-left:16px}
+.r-sec li{margin:1px 0}
+.item{break-inside:avoid;margin-bottom:9px}
+.item-top{display:flex;justify-content:space-between;gap:10px}
+.item-top b{font-size:13px}
+.item-date{white-space:nowrap;color:#4a5563;font-size:12px}
+.item-sub{color:#4a5563}
+.item-ac{font-size:12px;margin-top:1px}
+.r-table{width:100%;border-collapse:collapse;font-size:12px}
+.r-table th{text-align:left;background:#eef3f8;color:#2b3a4a;font-weight:600;padding:4px 6px}
+.r-table td{border-bottom:1px solid #e6eaef;padding:4px 6px;vertical-align:top}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+.kv span:nth-child(odd){color:#4a5563}
+.cols2{columns:2;column-gap:22px}
+.decl{break-inside:avoid}
+.sign{display:flex;justify-content:space-between;margin-top:14px;font-size:12px}
+.empty-hint{color:#9aa5b1;text-align:center;margin-top:60px;font-size:14px}
+
+/* Classic */
+.t-classic header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid var(--brand);padding-bottom:12px}
+.t-classic h1{font-family:Georgia,"Times New Roman",serif;font-size:28px}
+.t-classic h2{border-bottom:1px solid #d5dde6;padding-bottom:3px;font-family:Georgia,serif;text-transform:none;letter-spacing:.3px;font-size:15px}
+
+/* Modern */
+.paper.t-modern{padding:0;display:grid;grid-template-columns:240px 1fr;min-height:1123px}
+.t-modern header{grid-column:1/-1;background:var(--brand);color:#fff;padding:28px 34px;display:flex;align-items:center;gap:20px}
+.t-modern header .r-title{color:#ffd27a}
+.t-modern header .r-contact{color:#dbe7f3}
+.t-modern .r-photo{width:96px;height:96px;border-radius:50%;border:3px solid #fff}
+.t-modern aside{background:#eef3f8;padding:18px 20px}
+.t-modern main{padding:18px 30px}
+.t-modern aside .r-sec:first-child,.t-modern main .r-sec:first-child{margin-top:0}
+.t-modern aside .kv{grid-template-columns:1fr}
+.t-modern aside .kv span:nth-child(odd){font-size:11px;text-transform:uppercase;letter-spacing:.6px;margin-top:4px}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tags span{background:#fff;border:1px solid #cfd9e4;border-radius:4px;padding:1px 6px;font-size:11.5px}
+
+/* Compact */
+.paper.t-compact{padding:36px 40px;font-size:12px}
+.t-compact header{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;border-bottom:3px solid var(--ink);padding-bottom:10px}
+.t-compact h1{font-size:24px;text-transform:uppercase;letter-spacing:1px}
+.t-compact .r-contact{text-align:right;margin-top:0;line-height:1.6}
+.t-compact .r-photo{width:70px;height:84px}
+.t-compact .r-sec{display:grid;grid-template-columns:118px 1fr;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid #e3e8ee}
+.t-compact .r-sec:first-of-type{border-top:0}
+.t-compact h2{font-size:11px;color:var(--ink)}
+
+/* ---------- Mobile ---------- */
+@media (max-width:900px){
+  .app{grid-template-columns:1fr;padding:10px}
+  .top{position:static;padding:8px 10px;gap:8px}
+  .top h1{flex-basis:100%;font-size:17px}
+  .top .sp{display:none}
+  .btn{padding:7px 10px;font-size:14px}
+  .tabs{display:flex;position:sticky;top:0;z-index:4;background:var(--bg);padding:8px 10px 0;gap:8px}
+  .tabs button{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px;font-weight:700;cursor:pointer}
+  .tabs button[aria-selected=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+  body[data-view=form] .side-panel{display:none}
+  body[data-view=preview] .form{display:none}
+  .side-panel{position:static}
+  .top small{display:none}
+}
+@media (max-width:420px){.grid{grid-template-columns:1fr}}
+
+/* ---------- Print = PDF ---------- */
+@page{size:A4;margin:12mm 0}
+@page:first{margin-top:0}
+@media print{
+  body{background:#fff}
+  .top,.tabs,.form,.designs,.note,footer{display:none!important}
+  .app{display:block;padding:0;margin:0;max-width:none}
+  .side-panel{display:block!important;position:static}
+  .stage{padding:0;background:none;border-radius:0;overflow:visible;height:auto!important}
+  .scaler{transform:none!important}
+  .paper,.paper.t-modern{box-shadow:none;width:210mm;min-height:0;padding-bottom:0}
+}
+</style>
+</head>
+<body data-view="form">
+
+<div class="top">
+  <h1>✈️ AME Resume Builder</h1><small>for Aircraft Maintenance Engineers</small>
+  <span class="sp"></span>
+  <button class="btn ghost" id="sample" type="button">Load example</button>
+  <button class="btn ghost" id="clear" type="button">Clear</button>
+  <button class="btn primary" id="pdf" type="button">⬇ Download PDF</button>
+</div>
+
+<div class="tabs" role="tablist">
+  <button type="button" role="tab" aria-selected="true" data-view="form">1 · Fill details</button>
+  <button type="button" role="tab" aria-selected="false" data-view="preview">2 · Preview</button>
+</div>
+
+<div class="app">
+  <form class="form" id="form" autocomplete="on" onsubmit="return false"></form>
+
+  <div class="side-panel">
+    <div class="designs" id="designs">
+      <label>Design:</label>
+      <button type="button" data-t="classic">Classic</button>
+      <button type="button" data-t="modern">Modern</button>
+      <button type="button" data-t="compact">Compact</button>
+    </div>
+    <div class="stage" id="stage"><div class="scaler" id="scaler"><div class="paper" id="resume"></div></div></div>
+    <p class="note">Tip: when you press <b>Download PDF</b>, choose <b>“Save as PDF”</b> as the printer. Empty sections are left out automatically.</p>
+  </div>
+</div>
+
+<footer>Your details stay in this browser — nothing is sent to any server. Refreshing the page clears the form.</footer>
+
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lines = t => String(t || '').split('\n').map(s => s.replace(/^[-•*\s]+/, '').trim()).filter(Boolean);
+const list = t => String(t || '').split(/[,\n]/).map(s => s.trim()).filter(Boolean);
+
+const CATS = ['A','B1.1','B1.2','B1.3','B1.4','B2','B2L','B3','C'];
+const AUTHS = ['DGCA India','EASA (Part-66)','UK CAA','GCAA UAE','GACA Saudi Arabia','QCAA Qatar','CAA Oman','CASA Australia','FAA (A&P)','Transport Canada'];
+const NEW = {
+  ratings: {type:'', engine:'', cat:'', authority:'', date:''},
+  jobs: {role:'', org:'', place:'', from:'', to:'', aircraft:'', duties:''},
+  edu: {course:'', inst:'', year:'', result:''}
+};
+const blank = () => ({
+  template: 'classic',
+  personal: {name:'', title:'', phone:'', email:'', location:'', linkedin:'', dob:'', nationality:'', passport:'', photo:''},
+  summary: '',
+  licence: {authority:'', number:'', cats:[], valid:'', modules:''},
+  ratings: [], jobs: [], edu: [],
+  auths: '', courses: '', skills: '', software: '', languages: '',
+  decl: {on:true, place:'', date:''}
+});
+let S = blank();
+S.ratings.push({...NEW.ratings}); S.jobs.push({...NEW.jobs}); S.edu.push({...NEW.edu});
+
+const get = p => p.split('.').reduce((o, k) => o?.[k], S);
+const set = (p, v) => { const k = p.split('.'); const last = k.pop(); k.reduce((o, x) => o[x], S)[last] = v; };
+
+/* ---------- FORM ---------- */
+const f = (p, label, ph = '', type = 'text', full = false, extra = '') =>
+  `<label class="fld${full ? ' full' : ''}"><span>${label}</span><input type="${type}" data-k="${p}" placeholder="${esc(ph)}" value="${esc(get(p))}" ${extra}></label>`;
+const ta = (p, label, ph = '', rows = 3) =>
+  `<label class="fld full"><span>${label}</span><textarea data-k="${p}" rows="${rows}" placeholder="${esc(ph)}">${esc(get(p))}</textarea></label>`;
+const box = (title, inner, open = true, hint = '') =>
+  `<details ${open ? 'open' : ''}><summary>${title}</summary><div class="in">${hint ? `<p class="hint">${hint}</p>` : ''}${inner}</div></details>`;
+
+const FIELDS = {
+  ratings: b => f(b+'.type','Aircraft type','e.g. Airbus A320 family') + f(b+'.engine','Engine','e.g. CFM56-5B / LEAP-1A') +
+               f(b+'.cat','Category','e.g. B1') + f(b+'.authority','Authority','e.g. DGCA India','text',false,'list="authlist"') +
+               f(b+'.date','Endorsed on','e.g. Mar 2024'),
+  jobs: b => f(b+'.role','Job title','e.g. Licensed AME (B1)') + f(b+'.org','Company / MRO','e.g. ABC Aviation MRO') +
+             f(b+'.place','Location','e.g. Mumbai') + f(b+'.aircraft','Aircraft worked on','e.g. A320, ATR 72') +
+             f(b+'.from','From','e.g. Jun 2021') + f(b+'.to','To','e.g. Present') +
+             ta(b+'.duties','Responsibilities (one per line)','Line maintenance & transit checks\nSnag rectification as per AMM/MEL', 4),
+  edu: b => f(b+'.course','Course / degree','e.g. AME Course (B1) – CAR 147',  'text', true) + f(b+'.inst','Institute','e.g. XYZ Institute of Aeronautics') +
+            f(b+'.year','Year','e.g. 2019') + f(b+'.result','Result','e.g. First class / 78%')
+};
+const listHTML = key => S[key].map((_, i) =>
+  `<div class="entry"><div class="entry-head"><b>#${i + 1}</b><span>${i ? `<button type="button" data-up="${key}.${i}" title="Move up">↑</button>` : ''}<button type="button" class="del" data-del="${key}.${i}" title="Remove">✕ Remove</button></span></div><div class="grid">${FIELDS[key](key + '.' + i)}</div></div>`
+).join('');
+const listBox = (key, addLabel) => `<div id="list-${key}">${listHTML(key)}</div><button type="button" class="add" data-add="${key}">+ ${addLabel}</button>`;
+
+function renderForm() {
+  const P = 'personal.';
+  const L = S.licence;
+  $('#form').innerHTML =
+    `<datalist id="authlist">${AUTHS.map(a => `<option value="${a}">`).join('')}</datalist>` +
+    box('1. Personal details',
+      `<div class="grid">${f(P+'name','Full name *','e.g. Aarav Sharma','text',true)}
+       ${f(P+'title','Headline','e.g. B1.1 Licensed Aircraft Maintenance Engineer','text',true)}
+       ${f(P+'phone','Phone','+91 98xxxxxxxx','tel')}${f(P+'email','Email','name@email.com','email')}
+       ${f(P+'location','City, Country','Mumbai, India')}${f(P+'linkedin','LinkedIn (optional)','linkedin.com/in/…')}
+       ${f(P+'dob','Date of birth (optional)','e.g. 12 May 1999')}${f(P+'nationality','Nationality (optional)','e.g. Indian')}
+       ${f(P+'passport','Passport (optional)','e.g. Valid Indian passport, till 2032','text',true)}
+       <div class="fld full"><span>Photo (optional — many Gulf/Asian employers expect one)</span>
+         <div class="photo-row">${S.personal.photo ? `<img src="${S.personal.photo}" alt="">` : ''}
+         <input type="file" accept="image/*" id="photo">${S.personal.photo ? '<button type="button" class="link" id="nophoto">Remove</button>' : ''}</div></div></div>`) +
+    box('2. Professional summary',
+      ta('summary','2–4 lines about you','Licensed B1 AME with 4 years of line and base maintenance experience on A320 family aircraft…',4) +
+      '<button type="button" class="link" id="sumhelp">Insert a sample summary to edit</button>') +
+    box('3. AME licence',
+      `<div class="grid">${f('licence.authority','Issuing authority','DGCA India','text',false,'list="authlist"')}
+       ${f('licence.number','Licence number','e.g. AME/12345')}
+       <div class="fld full"><span>Category / sub-category</span><div class="chips">${CATS.map(c =>
+         `<label class="chip"><input type="checkbox" data-cat="${c}" ${L.cats.includes(c) ? 'checked' : ''}>${c}</label>`).join('')}</div></div>
+       ${f('licence.valid','Valid until','e.g. Aug 2030')}
+       ${f('licence.modules','Modules / exam status (optional)','e.g. All B1 modules passed')}</div>`,
+      true, 'Leave blank if you are still a trainee or unlicensed technician.') +
+    box('4. Type ratings', listBox('ratings','Add type rating'), true, 'Add each aircraft type endorsed on your licence. Remove the empty row if you have none yet.') +
+    box('5. Company authorisations / privileges',
+      ta('auths','One per line','A320 family B1 Certifying Staff Authorisation\nEngine ground run-up authorisation (CFM56)\nBorescope inspection authorisation',4)) +
+    box('6. Work experience', listBox('jobs','Add job'), true, 'Latest job first. Write “Present” in To if you still work there.') +
+    box('7. Education & AME training', listBox('edu','Add education')) +
+    box('8. Courses & certificates',
+      ta('courses','One per line','Human Factors\nEWIS (Electrical Wiring Interconnection System)\nFuel Tank Safety / CDCCL\nSafety Management System (SMS)\nETOPS awareness',5)) +
+    box('9. Skills & languages',
+      `<div class="grid">${ta('skills','Technical skills (comma or one per line)','Line maintenance, Base maintenance, Troubleshooting, Wheel & brake change, Engine changes, NDT basics',3)}
+       ${f('software','Software & documents','e.g. AMOS, SAP, AMM, IPC, MEL, TSM','text',true)}
+       ${f('languages','Languages','e.g. English, Hindi, Marathi','text',true)}</div>`) +
+    box('10. Declaration',
+      `<div class="grid"><label class="chip" style="grid-column:1/-1"><input type="checkbox" data-decl ${S.decl.on ? 'checked' : ''}> Add declaration & signature line</label>
+       ${f('decl.place','Place','e.g. Mumbai')}${f('decl.date','Date','e.g. 15 Dec 2026')}</div>`, false);
+}
+
+/* ---------- RESUME ---------- */
+const sec = (title, body) => body ? `<section class="r-sec"><h2>${title}</h2><div>${body}</div></section>` : '';
+const ul = arr => arr.length ? `<ul>${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+const filled = o => Object.entries(o).some(([k, v]) => k !== 'cat' && String(v).trim());
+
+function blocks(sidebar) {
+  const p = S.personal, L = S.licence;
+  const contact = [p.phone, p.email, p.location, p.linkedin].filter(x => x.trim());
+  const B = {};
+
+  B.contact = contact.length ? sec('Contact', `<div class="kv" style="grid-template-columns:1fr">${contact.map(c => `<span style="color:inherit;text-transform:none;font-size:inherit;letter-spacing:0;margin:0">${esc(c)}</span>`).join('')}</div>`) : '';
+  B.summary = S.summary.trim() ? sec('Professional Summary', `<p>${esc(S.summary).replace(/\n/g, '<br>')}</p>`) : '';
+
+  const lic = [['Authority', L.authority], ['Licence No.', L.number], ['Category', L.cats.join(', ')], ['Valid until', L.valid], ['Modules', L.modules]]
+    .filter(r => String(r[1]).trim());
+  B.licence = lic.length ? sec('AME Licence', `<div class="kv">${lic.map(r => `<span>${r[0]}</span><span><b>${esc(r[1])}</b></span>`).join('')}</div>`) : '';
+
+  const R = S.ratings.filter(filled);
+  B.ratings = R.length ? sec('Type Ratings', sidebar === 'none'
+    ? R.map(r => `<p><b>${esc(r.type)}</b>${r.engine ? ' · ' + esc(r.engine) : ''}${r.cat ? ' · ' + esc(r.cat) : ''}</p>`).join('')
+    : `<table class="r-table"><thead><tr><th>Aircraft type</th><th>Engine</th><th>Cat.</th><th>Authority</th><th>Endorsed</th></tr></thead><tbody>${
+      R.map(r => `<tr><td><b>${esc(r.type)}</b></td><td>${esc(r.engine)}</td><td>${esc(r.cat)}</td><td>${esc(r.authority)}</td><td>${esc(r.date)}</td></tr>`).join('')}</tbody></table>`) : '';
+
+  B.auths = sec('Authorisations & Privileges', ul(lines(S.auths)));
+
+  const J = S.jobs.filter(filled);
+  B.jobs = J.length ? sec('Work Experience', J.map(j => `<div class="item">
+      <div class="item-top"><b>${esc(j.role)}</b><span class="item-date">${esc([j.from, j.to].filter(Boolean).join(' – '))}</span></div>
+      <div class="item-sub">${esc([j.org, j.place].filter(Boolean).join(', '))}</div>
+      ${j.aircraft ? `<div class="item-ac"><b>Aircraft:</b> ${esc(j.aircraft)}</div>` : ''}${ul(lines(j.duties))}</div>`).join('')) : '';
+
+  const E = S.edu.filter(filled);
+  B.edu = E.length ? sec('Education & Training', E.map(e => `<div class="item">
+      <div class="item-top"><b>${esc(e.course)}</b><span class="item-date">${esc(e.year)}</span></div>
+      <div class="item-sub">${esc([e.inst, e.result].filter(Boolean).join(' · '))}</div></div>`).join('')) : '';
+
+  const C = lines(S.courses);
+  B.courses = C.length ? sec('Courses & Certificates', `<div class="${sidebar === 'none' || C.length < 4 ? '' : 'cols2'}">${ul(C)}</div>`) : '';
+
+  const sk = list(S.skills), sw = list(S.software);
+  if (sidebar === 'side') {
+    B.skills = sec('Skills', sk.length ? `<div class="tags">${sk.map(s => `<span>${esc(s)}</span>`).join('')}</div>` : '');
+    B.software = sec('Software & Docs', sw.length ? `<div class="tags">${sw.map(s => `<span>${esc(s)}</span>`).join('')}</div>` : '');
+  } else {
+    B.skills = (sk.length || sw.length) ? sec('Skills', (sk.length ? `<p><b>Technical:</b> ${esc(sk.join(', '))}</p>` : '') + (sw.length ? `<p><b>Software & documents:</b> ${esc(sw.join(', '))}</p>` : '')) : '';
+    B.software = '';
+  }
+  B.languages = S.languages.trim() ? sec('Languages', `<p>${esc(list(S.languages).join(', '))}</p>`) : '';
+
+  const pers = [['Date of birth', p.dob], ['Nationality', p.nationality], ['Passport', p.passport]].filter(r => r[1].trim());
+  B.personal = pers.length ? sec('Personal Details', `<div class="kv">${pers.map(r => `<span>${r[0]}</span><span>${esc(r[1])}</span>`).join('')}</div>`) : '';
+
+  B.decl = S.decl.on ? `<section class="r-sec decl"><h2>Declaration</h2><div><p>I hereby declare that the information furnished above is true to the best of my knowledge and belief.</p>
+    <div class="sign"><span>Place: ${esc(S.decl.place)}<br>Date: ${esc(S.decl.date)}</span><span style="text-align:right">______________________<br>${esc(p.name)}</span></div></div></section>` : '';
+  return B;
+}
+
+function header(t) {
+  const p = S.personal;
+  const name = esc(p.name) || '<span style="opacity:.35">Your Name</span>';
+  const contact = [p.phone, p.email, p.location, p.linkedin].filter(x => x.trim()).map(esc);
+  const photo = p.photo ? `<img class="r-photo" src="${p.photo}" alt="">` : '';
+  if (t === 'modern') return `<header>${photo}<div><h1>${name}</h1>${p.title ? `<div class="r-title">${esc(p.title)}</div>` : ''}</div></header>`;
+  if (t === 'compact') return `<header><div style="display:flex;gap:12px;align-items:flex-end">${photo}<div><h1>${name}</h1>${p.title ? `<div class="r-title">${esc(p.title)}</div>` : ''}</div></div><div class="r-contact">${contact.join('<br>')}</div></header>`;
+  return `<header><div><h1>${name}</h1>${p.title ? `<div class="r-title">${esc(p.title)}</div>` : ''}<div class="r-contact">${contact.join(' &nbsp;|&nbsp; ')}</div></div>${photo}</header>`;
+}
+
+function renderResume() {
+  const t = S.template, el = $('#resume');
+  el.className = 'paper t-' + t;
+  if (t === 'modern') {
+    const B = blocks('side');
+    el.innerHTML = header(t) +
+      `<aside>${B.contact}${B.licence}${B.skills}${B.software}${B.languages}${B.personal}</aside>` +
+      `<main>${B.summary}${B.ratings}${B.auths}${B.jobs}${B.edu}${B.courses}${B.decl}</main>`;
+  } else {
+    const B = blocks('main');
+    el.innerHTML = header(t) + B.summary + B.licence + B.ratings + B.auths + B.jobs + B.edu + B.courses + B.skills + B.languages + B.personal + B.decl;
+  }
+  document.querySelectorAll('#designs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
+  fit();
+}
+
+function fit() {
+  const stage = $('#stage'), sc = $('#scaler'), paper = $('#resume');
+  const w = stage.clientWidth - 24;
+  if (!w) return;
+  const k = Math.min(1, w / 794);
+  sc.style.transform = `scale(${k})`;
+  stage.style.height = (paper.offsetHeight * k + 24) + 'px';
+}
+
+/* ---------- EVENTS ---------- */
+const form = $('#form');
+form.addEventListener('input', e => {
+  const k = e.target.dataset.k;
+  if (k) { set(k, e.target.value); renderResume(); }
+});
+form.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.cat) {
+    const c = new Set(S.licence.cats); t.checked ? c.add(t.dataset.cat) : c.delete(t.dataset.cat);
+    S.licence.cats = CATS.filter(x => c.has(x)); renderResume();
+  } else if ('decl' in t.dataset) { S.decl.on = t.checked; renderResume(); }
+  else if (t.id === 'photo' && t.files[0]) loadPhoto(t.files[0]);
+});
+form.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.add) { const k = b.dataset.add; S[k].push({...NEW[k]}); redrawList(k, true); }
+  else if (b.dataset.del) { const [k, i] = b.dataset.del.split('.'); S[k].splice(+i, 1); redrawList(k); }
+  else if (b.dataset.up) { const [k, i] = b.dataset.up.split('.'); const a = S[k]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; redrawList(k); }
+  else if (b.id === 'nophoto') { S.personal.photo = ''; renderForm(); renderResume(); }
+  else if (b.id === 'sumhelp') {
+    S.summary = 'DGCA-licensed B1 Aircraft Maintenance Engineer with [X] years of line and base maintenance experience on [aircraft types]. Skilled in troubleshooting, defect rectification and scheduled checks as per AMM, MEL and company procedures, with a strong commitment to safety, human factors and on-time performance.';
+    const ta = form.querySelector('[data-k="summary"]'); ta.value = S.summary; ta.focus(); renderResume();
+  }
+});
+function redrawList(k, focusLast) {
+  $('#list-' + k).innerHTML = listHTML(k); renderResume();
+  if (focusLast) { const ins = $('#list-' + k).querySelectorAll('.entry:last-child input'); ins[0]?.focus(); }
+}
+function loadPhoto(file) {
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    const k = Math.min(1, 360 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    S.personal.photo = c.toDataURL('image/jpeg', 0.85); URL.revokeObjectURL(url);
+    renderForm(); renderResume();
+  };
+  img.src = url;
+}
+$('#designs').addEventListener('click', e => { const t = e.target.dataset.t; if (t) { S.template = t; renderResume(); } });
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  document.body.dataset.view = b.dataset.view;
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  window.scrollTo(0, 0); fit();
+}));
+$('#pdf').addEventListener('click', () => {
+  if (!S.personal.name.trim()) { alertName(); return; }
+  const old = document.title;
+  document.title = S.personal.name.trim() + ' - Resume';
+  window.print();
+  setTimeout(() => document.title = old, 1000);
+});
+function alertName() {
+  document.body.dataset.view = 'form';
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.view === 'form'));
+  const i = form.querySelector('[data-k="personal.name"]'); i.closest('details').open = true; i.focus();
+  i.placeholder = 'Please enter your name first'; i.style.borderColor = '#b42318';
+}
+$('#clear').addEventListener('click', () => {
+  if (!confirm('Clear all details from the form?')) return;
+  const t = S.template; S = blank(); S.template = t;
+  S.ratings.push({...NEW.ratings}); S.jobs.push({...NEW.jobs}); S.edu.push({...NEW.edu});
+  renderForm(); renderResume();
+});
+$('#sample').addEventListener('click', () => {
+  const t = S.template;
+  S = {
+    template: t,
+    personal: {name:'Aarav Sharma', title:'B1.1 Licensed Aircraft Maintenance Engineer', phone:'+91 98200 00000', email:'aarav.sharma@email.com',
+      location:'Mumbai, India', linkedin:'linkedin.com/in/aarav-sharma', dob:'12 May 1998', nationality:'Indian', passport:'Valid Indian passport (till 2032)', photo:''},
+    summary:'DGCA-licensed B1.1 Aircraft Maintenance Engineer with 5 years of line and base maintenance experience on Airbus A320 family and ATR 72 aircraft. Skilled in troubleshooting, defect rectification and scheduled checks as per AMM, MEL and company procedures, with a strong commitment to safety, human factors and on-time performance.',
+    licence: {authority:'DGCA India', number:'AME/00000', cats:['B1.1'], valid:'Aug 2030', modules:'All B1.1 modules passed'},
+    ratings: [
+      {type:'Airbus A320 family', engine:'CFM56-5B / LEAP-1A', cat:'B1.1', authority:'DGCA India', date:'Mar 2023'},
+      {type:'ATR 72-600', engine:'PW127M', cat:'B1.1', authority:'DGCA India', date:'Jan 2022'}],
+    auths: 'A320 family B1 Certifying Staff Authorisation\nEngine ground run-up authorisation (CFM56 / LEAP)\nBorescope inspection authorisation',
+    jobs: [
+      {role:'Licensed AME (B1.1)', org:'SkyLine MRO Pvt Ltd', place:'Mumbai', from:'Apr 2023', to:'Present', aircraft:'A320ceo, A320neo',
+        duties:'Certify transit, daily and weekly checks on A320 family fleet\nTroubleshoot and rectify defects as per AMM, TSM and MEL\nPerform wheel & brake, engine component and APU changes\nMentor junior technicians and maintain accurate tech-log entries'},
+      {role:'Aircraft Maintenance Technician', org:'BlueJet Regional Airlines', place:'Hyderabad', from:'Jun 2020', to:'Mar 2023', aircraft:'ATR 72-600',
+        duties:'Supported A- and C-checks in base maintenance hangar\nCarried out scheduled inspections, lubrication and servicing\nAssisted with engine and propeller removal/installation'}],
+    edu: [
+      {course:'AME Course – Mechanical stream (B1)', inst:'Institute of Aeronautical Engineering (CAR 147 approved)', year:'2019', result:'First class'},
+      {course:'HSC (Science)', inst:'Maharashtra State Board', year:'2016', result:'82%'}],
+    courses: 'Human Factors\nEWIS (Electrical Wiring Interconnection System)\nFuel Tank Safety / CDCCL\nSafety Management System (SMS)\nETOPS awareness\nAirbus A320 family Type Training (Theory & Practical)',
+    skills: 'Line maintenance, Base maintenance, Troubleshooting, Defect rectification, Engine & component changes, Tech-log documentation',
+    software: 'AMOS, SAP, AMM, IPC, TSM, MEL, AirNavX',
+    languages: 'English, Hindi, Marathi',
+    decl: {on:true, place:'Mumbai', date:''}
+  };
+  renderForm(); renderResume();
+});
+window.addEventListener('resize', fit);
+window.addEventListener('afterprint', fit);
+
+renderForm(); renderResume();
+})();
+</script>
+</body>
+</html>
