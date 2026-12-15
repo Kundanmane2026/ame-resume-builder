@@ -18,5 +18,8 @@ Fill in the blanks, watch the resume build itself, pick a design and download it
 - Private: nothing is sent to any server; **Clear** deletes your details from the device
 - One file (`index.html`), no libraries, no sign-up
 
+## Reviews
+Liked it? Rate it with stars at the bottom of the page, or ⭐ star this repository. Reviews appear under [Issues](../../issues).
+
 ## Use it
 Open the GitHub Pages link of this repository, or download `index.html` and open it in any browser.

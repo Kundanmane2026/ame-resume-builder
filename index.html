@@ -72,6 +72,24 @@ button,input,select,textarea{font:inherit;color:inherit}
 .stage{overflow:hidden;background:var(--stage);border-radius:12px;padding:12px}
 .scaler{transform-origin:top left}
 .note{font-size:12px;color:var(--muted);margin-top:8px}
+.review{max-width:720px;width:calc(100% - 20px);margin:8px auto 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center}
+.review h2{margin:0 0 4px;font-size:19px}
+.review .sub{margin:0 0 10px;color:var(--muted);font-size:14px}
+.stars{display:flex;justify-content:center;gap:6px}
+.stars button{background:none;border:0;font-size:38px;line-height:1;cursor:pointer;color:#c3ccd6;padding:2px}
+.stars button.on{color:#ffb020}
+.star-label{min-height:20px;font-size:14px;font-weight:600;margin:4px 0 10px}
+.review textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--field);color:var(--ink);font-size:15px;resize:vertical}
+.rev-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.rev-actions a,.rev-actions button{text-decoration:none;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px}
+.rev-actions .go{background:var(--brand);border-color:var(--brand);color:#fff}
+.rev-actions .wa{background:#1f9e55;border-color:#1f9e55;color:#fff}
+.rev-msg{font-size:13px;color:var(--danger);min-height:18px;margin-top:6px}
+.review .hint{margin:8px 0 0}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#14202e;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.3);z-index:20;font-size:14px;max-width:calc(100% - 24px)}
+.toast[hidden]{display:none}
+.toast button{border:0;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer;background:#ffb020;color:#1b1300}
+.toast .x{background:none;color:#fff;padding:4px 6px}
 footer{text-align:center;font-size:12px;color:var(--muted);padding:10px 16px 24px}
 
 /* ---------- RESUME (A4) ---------- */
@@ -152,7 +170,7 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:10px 16px 24p
 @page:first{margin-top:0}
 @media print{
   body{background:#fff}
-  .top,.tabs,.form,.designs,.note,footer,.exbanner{display:none!important}
+  .top,.tabs,.form,.designs,.note,footer,.exbanner,.review,.toast{display:none!important}
   .app{display:block;padding:0;margin:0;max-width:none}
   .side-panel{display:block!important;position:static}
   .stage{padding:0;background:none;border-radius:0;overflow:visible;height:auto!important}
@@ -191,6 +209,25 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:10px 16px 24p
     <p class="note">Tip: when you press <b>Download PDF</b>, choose <b>“Save as PDF”</b> as the printer. Empty sections are left out automatically.</p>
   </div>
 </div>
+
+<section class="review" id="review" aria-labelledby="revh">
+  <h2 id="revh">Did this help you? Please rate it ⭐</h2>
+  <p class="sub">Your stars and review help other AMEs and trainees find this free tool.</p>
+  <div class="stars" id="stars" role="radiogroup" aria-label="Rating">
+    <button type="button" data-s="1" aria-label="1 star">★</button><button type="button" data-s="2" aria-label="2 stars">★</button><button type="button" data-s="3" aria-label="3 stars">★</button><button type="button" data-s="4" aria-label="4 stars">★</button><button type="button" data-s="5" aria-label="5 stars">★</button>
+  </div>
+  <div class="star-label" id="starlabel">Tap a star</div>
+  <textarea id="revtext" maxlength="1500" placeholder="What did you like? What should we add or improve?"></textarea>
+  <div class="rev-msg" id="revmsg"></div>
+  <div class="rev-actions">
+    <button type="button" class="go" id="sendrev">Post my review</button>
+    <a href="https://github.com/Kundanmane2026/ame-resume-builder" target="_blank" rel="noopener">⭐ Star on GitHub</a>
+    <a class="wa" id="wa" target="_blank" rel="noopener" href="#">Share on WhatsApp</a>
+  </div>
+  <p class="hint">Reviews are posted publicly on GitHub (a free GitHub account is needed). Please don’t include phone numbers or other personal details.</p>
+</section>
+
+<div class="toast" id="toast" hidden><span>Resume ready? Please rate this tool ⭐</span><button type="button" id="rateNow">Rate</button><button type="button" class="x" id="toastX" aria-label="Close">✕</button></div>
 
 <footer>Your details are saved automatically, only in this browser on this device — nothing is uploaded anywhere. On a shared computer, press <b>Clear</b> when you finish.</footer>
 
@@ -621,6 +658,33 @@ function traineeSample(t) {
 }
 window.addEventListener('resize', fit);
 window.addEventListener('afterprint', fit);
+
+/* ---------- REVIEW & STARS ---------- */
+const REPO = 'https://github.com/Kundanmane2026/ame-resume-builder';
+const SITE = 'https://kundanmane2026.github.io/ame-resume-builder/';
+const WORDS = ['', 'Poor', 'Okay', 'Good', 'Very good', 'Excellent'];
+let stars = 0;
+const paintStars = () => {
+  document.querySelectorAll('#stars button').forEach(b => { const on = +b.dataset.s <= stars; b.classList.toggle('on', on); b.setAttribute('aria-checked', +b.dataset.s === stars); });
+  $('#starlabel').textContent = stars ? `${stars}/5 — ${WORDS[stars]}` : 'Tap a star';
+};
+document.querySelectorAll('#stars button').forEach(b => b.setAttribute('role', 'radio'));
+$('#stars').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { stars = +b.dataset.s; $('#revmsg').textContent = ''; paintStars(); } });
+$('#sendrev').addEventListener('click', () => {
+  if (!stars) { $('#revmsg').textContent = 'Please tap a star first.'; return; }
+  const text = $('#revtext').value.trim();
+  const title = `Review: ${'★'.repeat(stars)}${'☆'.repeat(5 - stars)} (${stars}/5)`;
+  const body = `**Rating:** ${'★'.repeat(stars)}${'☆'.repeat(5 - stars)} (${stars}/5 — ${WORDS[stars]})\n` +
+    `**Used as:** ${S.mode === 'trainee' ? 'Trainee / Student' : 'Licensed AME'} · ${S.reg === 'easa' ? 'EASA' : 'DGCA'} · ${S.template} design\n\n` +
+    `**Review:**\n${text || '(no comment)'}`;
+  window.open(`${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`, '_blank', 'noopener');
+});
+$('#wa').href = 'https://wa.me/?text=' + encodeURIComponent('Free resume builder for Aircraft Maintenance Engineers & AME trainees (DGCA / EASA) — make a PDF CV in minutes: ' + SITE);
+const toast = $('#toast');
+const hideToast = () => { toast.hidden = true; };
+window.addEventListener('afterprint', () => { if (!EX && !stars) { toast.hidden = false; setTimeout(hideToast, 10000); } });
+$('#toastX').addEventListener('click', hideToast);
+$('#rateNow').addEventListener('click', () => { hideToast(); $('#review').scrollIntoView({behavior: 'smooth'}); });
 
 renderForm(); renderResume();
 })();
