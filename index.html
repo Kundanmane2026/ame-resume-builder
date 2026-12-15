@@ -265,7 +265,7 @@ function renderForm() {
       ta('summary', '2–4 lines about you', tr ? 'Motivated AME trainee (B1.1) seeking hands-on experience in line and base maintenance…' : 'Licensed B1 AME with 4 years of line and base maintenance experience on A320 family aircraft…', 4) +
       '<button type="button" class="link" id="sumhelp">Insert a sample to edit</button>');
 
-  const licensed =
+  const licensed = () =>
     B(G.lic,
       `<div class="grid">${f('licence.authority','Issuing authority',G.auth,'text',false,'list="authlist"')}
        ${f('licence.number','Licence number',G.licNo)}
@@ -279,7 +279,7 @@ function renderForm() {
       ta('auths','One per line','A320 family B1 Certifying Staff Authorisation\nEngine ground run-up authorisation (CFM56)\nBorescope inspection authorisation',4)) +
     B('Work experience', listBox('jobs','Add job'), true, 'Latest job first. Write “Present” in To if you still work there.');
 
-  const trainee =
+  const trainee = () =>
     B('AME training',
       `<div class="grid">${f('trainee.stream','Stream / category','e.g. B1.1 (Aeroplanes – Turbine)','text',true)}
        ${f('trainee.inst','Institute','e.g. XYZ Institute of Aeronautics','text',true)}
@@ -296,6 +296,7 @@ function renderForm() {
     B('Projects & workshop practicals',
       ta('projects','One per line','Final-year project: Hydraulic system demo rig\nSheet-metal repair and riveting practical\nEngine strip and rebuild practical (piston engine)',4));
 
+  const mid = tr ? trainee() : licensed();
   const common2 =
     B(tr ? 'School & college education' : 'Education & AME training', listBox('edu','Add education'), true, tr ? 'e.g. 12th (Science), 10th, diploma or degree.' : '') +
     B('Courses & certificates',
@@ -318,7 +319,7 @@ function renderForm() {
        <button type="button" data-reg="easa" aria-pressed="${S.reg === 'easa'}">EASA (Europe)</button></div>
      <p class="mode-note">${tr ? 'For AME students and fresh graduates looking for OJT, internships or a first job.' : 'For engineers who hold an AME licence.'} Switching keeps what you typed.</p>
      <datalist id="authlist">${AUTHS.map(a => `<option value="${a}">`).join('')}</datalist>` +
-    common1 + (tr ? trainee : licensed) + common2;
+    common1 + mid + common2;
 }
 
 /* ---------- RESUME ---------- */
