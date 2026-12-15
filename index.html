@@ -26,6 +26,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .form details:not([open]) summary::after{content:"▸"}
 .form .in{padding:0 14px 14px}
 .hint{color:var(--muted);font-size:13px;margin:0 0 10px}
+.mode{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px;gap:4px}
+.mode button{flex:1;border:0;background:none;border-radius:9px;padding:10px 6px;font-weight:700;cursor:pointer;color:var(--muted)}
+.mode button[aria-pressed=true]{background:var(--brand);color:#fff}
+.mode-note{font-size:13px;color:var(--muted);margin:-4px 4px 12px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
 .fld.full{grid-column:1/-1}
@@ -184,10 +188,23 @@ const AUTHS = ['DGCA India','EASA (Part-66)','UK CAA','GCAA UAE','GACA Saudi Ara
 const NEW = {
   ratings: {type:'', engine:'', cat:'', authority:'', date:''},
   jobs: {role:'', org:'', place:'', from:'', to:'', aircraft:'', duties:''},
-  edu: {course:'', inst:'', year:'', result:''}
+  edu: {course:'', inst:'', year:'', result:''},
+  ojt: {org:'', place:'', from:'', to:'', aircraft:'', tasks:''}
 };
+const REG = {
+  dgca: {name:'DGCA', lic:'AME Licence (CAR-66)', licShort:'AME Licence', auth:'DGCA India', licNo:'e.g. AME/12345', modTitle:'DGCA Module Exams',
+         school:'DGCA CAR-147 approved', mro:'CAR-145', idLabel:'eGCA / DGCA computer no. (optional)', idPh:'e.g. 1234567', idRes:'eGCA / DGCA computer no.'},
+  easa: {name:'EASA', lic:'Part-66 Aircraft Maintenance Licence', licShort:'Part-66 Licence (AML)', auth:'EASA Part-66 (e.g. Croatian CAA)', licNo:'e.g. HR.66.0123', modTitle:'EASA Part-66 Module Exams',
+         school:'EASA Part-147 approved', mro:'Part-145', idLabel:'Part-147 certificate / candidate no. (optional)', idPh:'e.g. HR.147.0012/2025/034', idRes:'Part-147 certificate no.'}
+};
+const REGx = () => REG[S.reg] || REG.dgca;
+const MODS = ['M1','M2','M3','M4','M5','M6','M7','M8','M9','M10','M11A','M11B','M11C','M12','M13','M14','M15','M16','M17A','M17B'];
 const blank = () => ({
   template: 'classic',
+  mode: 'licensed',
+  reg: 'dgca',
+  trainee: {stream:'', inst:'', approval:'', from:'', to:'', status:'', egca:'', modules:[], examNote:''},
+  ojt: [], projects: '', activities: '',
   personal: {name:'', title:'', phone:'', email:'', location:'', linkedin:'', dob:'', nationality:'', passport:'', photo:''},
   summary: '',
   licence: {authority:'', number:'', cats:[], valid:'', modules:''},
@@ -195,8 +212,8 @@ const blank = () => ({
   auths: '', courses: '', skills: '', software: '', languages: '',
   decl: {on:true, place:'', date:''}
 });
-let S = blank();
-S.ratings.push({...NEW.ratings}); S.jobs.push({...NEW.jobs}); S.edu.push({...NEW.edu});
+const seed = st => { ['ratings','jobs','edu','ojt'].forEach(k => st[k].push({...NEW[k]})); return st; };
+let S = seed(blank());
 
 const get = p => p.split('.').reduce((o, k) => o?.[k], S);
 const set = (p, v) => { const k = p.split('.'); const last = k.pop(); k.reduce((o, x) => o[x], S)[last] = v; };
@@ -213,10 +230,14 @@ const FIELDS = {
   ratings: b => f(b+'.type','Aircraft type','e.g. Airbus A320 family') + f(b+'.engine','Engine','e.g. CFM56-5B / LEAP-1A') +
                f(b+'.cat','Category','e.g. B1') + f(b+'.authority','Authority','e.g. DGCA India','text',false,'list="authlist"') +
                f(b+'.date','Endorsed on','e.g. Mar 2024'),
-  jobs: b => f(b+'.role','Job title','e.g. Licensed AME (B1)') + f(b+'.org','Company / MRO','e.g. ABC Aviation MRO') +
+  jobs: b => f(b+'.role','Job title','e.g. Licensed AME (B1)') + f(b+'.org','Company / MRO','e.g. ABC Aviation MRO (' + REGx().mro + ')') +
              f(b+'.place','Location','e.g. Mumbai') + f(b+'.aircraft','Aircraft worked on','e.g. A320, ATR 72') +
              f(b+'.from','From','e.g. Jun 2021') + f(b+'.to','To','e.g. Present') +
              ta(b+'.duties','Responsibilities (one per line)','Line maintenance & transit checks\nSnag rectification as per AMM/MEL', 4),
+  ojt: b => f(b+'.org','Organisation / MRO','e.g. ABC Aviation MRO') + f(b+'.place','Location','e.g. Mumbai') +
+            f(b+'.from','From','e.g. Jan 2027') + f(b+'.to','To','e.g. Jun 2027 / Ongoing') +
+            f(b+'.aircraft','Aircraft exposure','e.g. A320, B737, ATR 72','text',true) +
+            ta(b+'.tasks','What you did / will learn (one per line)','Assisted licensed engineers in transit and daily checks\nWheel & brake change under supervision\nTool control and hangar safety practices', 4),
   edu: b => f(b+'.course','Course / degree','e.g. AME Course (B1) – CAR 147',  'text', true) + f(b+'.inst','Institute','e.g. XYZ Institute of Aeronautics') +
             f(b+'.year','Year','e.g. 2019') + f(b+'.result','Result','e.g. First class / 78%')
 };
@@ -226,45 +247,78 @@ const listHTML = key => S[key].map((_, i) =>
 const listBox = (key, addLabel) => `<div id="list-${key}">${listHTML(key)}</div><button type="button" class="add" data-add="${key}">+ ${addLabel}</button>`;
 
 function renderForm() {
-  const P = 'personal.';
-  const L = S.licence;
-  $('#form').innerHTML =
-    `<datalist id="authlist">${AUTHS.map(a => `<option value="${a}">`).join('')}</datalist>` +
-    box('1. Personal details',
+  const P = 'personal.', L = S.licence, T = S.trainee, tr = S.mode === 'trainee', G = REGx();
+  let n = 0;
+  const B = (title, inner, open = true, hint = '') => box(`${++n}. ${title}`, inner, open, hint);
+  const common1 =
+    B('Personal details',
       `<div class="grid">${f(P+'name','Full name *','e.g. Aarav Sharma','text',true)}
-       ${f(P+'title','Headline','e.g. B1.1 Licensed Aircraft Maintenance Engineer','text',true)}
+       ${f(P+'title','Headline', tr ? 'e.g. AME Trainee (B1.1) | CAR-147 graduate' : 'e.g. B1.1 Licensed Aircraft Maintenance Engineer','text',true)}
        ${f(P+'phone','Phone','+91 98xxxxxxxx','tel')}${f(P+'email','Email','name@email.com','email')}
        ${f(P+'location','City, Country','Mumbai, India')}${f(P+'linkedin','LinkedIn (optional)','linkedin.com/in/…')}
-       ${f(P+'dob','Date of birth (optional)','e.g. 12 May 1999')}${f(P+'nationality','Nationality (optional)','e.g. Indian')}
+       ${f(P+'dob','Date of birth (optional)','e.g. 12 May 2004')}${f(P+'nationality','Nationality (optional)','e.g. Indian')}
        ${f(P+'passport','Passport (optional)','e.g. Valid Indian passport, till 2032','text',true)}
        <div class="fld full"><span>Photo (optional — many Gulf/Asian employers expect one)</span>
          <div class="photo-row">${S.personal.photo ? `<img src="${S.personal.photo}" alt="">` : ''}
          <input type="file" accept="image/*" id="photo">${S.personal.photo ? '<button type="button" class="link" id="nophoto">Remove</button>' : ''}</div></div></div>`) +
-    box('2. Professional summary',
-      ta('summary','2–4 lines about you','Licensed B1 AME with 4 years of line and base maintenance experience on A320 family aircraft…',4) +
-      '<button type="button" class="link" id="sumhelp">Insert a sample summary to edit</button>') +
-    box('3. AME licence',
-      `<div class="grid">${f('licence.authority','Issuing authority','DGCA India','text',false,'list="authlist"')}
-       ${f('licence.number','Licence number','e.g. AME/12345')}
+    B(tr ? 'Career objective' : 'Professional summary',
+      ta('summary', '2–4 lines about you', tr ? 'Motivated AME trainee (B1.1) seeking hands-on experience in line and base maintenance…' : 'Licensed B1 AME with 4 years of line and base maintenance experience on A320 family aircraft…', 4) +
+      '<button type="button" class="link" id="sumhelp">Insert a sample to edit</button>');
+
+  const licensed =
+    B(G.lic,
+      `<div class="grid">${f('licence.authority','Issuing authority',G.auth,'text',false,'list="authlist"')}
+       ${f('licence.number','Licence number',G.licNo)}
        <div class="fld full"><span>Category / sub-category</span><div class="chips">${CATS.map(c =>
          `<label class="chip"><input type="checkbox" data-cat="${c}" ${L.cats.includes(c) ? 'checked' : ''}>${c}</label>`).join('')}</div></div>
        ${f('licence.valid','Valid until','e.g. Aug 2030')}
        ${f('licence.modules','Modules / exam status (optional)','e.g. All B1 modules passed')}</div>`,
-      true, 'Leave blank if you are still a trainee or unlicensed technician.') +
-    box('4. Type ratings', listBox('ratings','Add type rating'), true, 'Add each aircraft type endorsed on your licence. Remove the empty row if you have none yet.') +
-    box('5. Company authorisations / privileges',
+      true, 'Still training? Switch to “Trainee / Student” at the top.') +
+    B('Type ratings', listBox('ratings','Add type rating'), true, 'Add each aircraft type endorsed on your licence.') +
+    B('Company authorisations / privileges',
       ta('auths','One per line','A320 family B1 Certifying Staff Authorisation\nEngine ground run-up authorisation (CFM56)\nBorescope inspection authorisation',4)) +
-    box('6. Work experience', listBox('jobs','Add job'), true, 'Latest job first. Write “Present” in To if you still work there.') +
-    box('7. Education & AME training', listBox('edu','Add education')) +
-    box('8. Courses & certificates',
-      ta('courses','One per line','Human Factors\nEWIS (Electrical Wiring Interconnection System)\nFuel Tank Safety / CDCCL\nSafety Management System (SMS)\nETOPS awareness',5)) +
-    box('9. Skills & languages',
-      `<div class="grid">${ta('skills','Technical skills (comma or one per line)','Line maintenance, Base maintenance, Troubleshooting, Wheel & brake change, Engine changes, NDT basics',3)}
-       ${f('software','Software & documents','e.g. AMOS, SAP, AMM, IPC, MEL, TSM','text',true)}
+    B('Work experience', listBox('jobs','Add job'), true, 'Latest job first. Write “Present” in To if you still work there.');
+
+  const trainee =
+    B('AME training',
+      `<div class="grid">${f('trainee.stream','Stream / category','e.g. B1.1 (Aeroplanes – Turbine)','text',true)}
+       ${f('trainee.inst','Institute','e.g. XYZ Institute of Aeronautics','text',true)}
+       ${f('trainee.approval','Approval (optional)','e.g. ' + G.school)}
+       ${f('trainee.status','Status','e.g. Completed / Final year')}
+       ${f('trainee.from','From','e.g. Aug 2022')}${f('trainee.to','To','e.g. Jul 2025')}
+       ${f('trainee.egca',G.idLabel,G.idPh,'text',true)}</div>`) +
+    B(G.modTitle,
+      `<div class="fld full"><span>Tick the modules you have passed</span><div class="chips">${MODS.map(m =>
+         `<label class="chip"><input type="checkbox" data-mod="${m}" ${T.modules.includes(m) ? 'checked' : ''}>${m}</label>`).join('')}</div></div>
+       <div class="grid" style="margin-top:10px">${f('trainee.examNote','Exam note (optional)','e.g. Remaining modules scheduled for 2027','text',true)}</div>`,
+      true, `Leave all unticked if you haven’t taken ${G.name} module exams yet.`) +
+    B('OJT / practical training', listBox('ojt','Add OJT or internship'), true, 'On-the-job training, internships, hangar or workshop practicals. Offered but not started? Put the start date and “Upcoming” in To.') +
+    B('Projects & workshop practicals',
+      ta('projects','One per line','Final-year project: Hydraulic system demo rig\nSheet-metal repair and riveting practical\nEngine strip and rebuild practical (piston engine)',4));
+
+  const common2 =
+    B(tr ? 'School & college education' : 'Education & AME training', listBox('edu','Add education'), true, tr ? 'e.g. 12th (Science), 10th, diploma or degree.' : '') +
+    B('Courses & certificates',
+      ta('courses','One per line','Human Factors\nEWIS (Electrical Wiring Interconnection System)\nFuel Tank Safety / CDCCL\nSafety Management System (SMS)\nFirst aid / Fire safety',5)) +
+    B('Skills & languages',
+      `<div class="grid">${ta('skills','Technical skills (comma or one per line)', tr ? 'Use of hand tools, Torque wrenches, Riveting, Safety wiring, Reading AMM & IPC, FOD awareness' : 'Line maintenance, Base maintenance, Troubleshooting, Wheel & brake change, Engine changes, NDT basics',3)}
+       ${f('software','Software & documents','e.g. MS Office, AMM, IPC, CMM','text',true)}
        ${f('languages','Languages','e.g. English, Hindi, Marathi','text',true)}</div>`) +
-    box('10. Declaration',
+    (tr ? B('Achievements & activities', ta('activities','One per line (optional)','Class representative, AME batch 2022–25\nNCC Air Wing B certificate\nAirshow / aviation seminar volunteer',3), false) : '') +
+    B('Declaration',
       `<div class="grid"><label class="chip" style="grid-column:1/-1"><input type="checkbox" data-decl ${S.decl.on ? 'checked' : ''}> Add declaration & signature line</label>
        ${f('decl.place','Place','e.g. Mumbai')}${f('decl.date','Date','e.g. 15 Dec 2026')}</div>`, false);
+
+  $('#form').innerHTML =
+    `<div class="mode" role="group" aria-label="Resume type">
+       <button type="button" data-mode="licensed" aria-pressed="${!tr}">Licensed AME</button>
+       <button type="button" data-mode="trainee" aria-pressed="${tr}">Trainee / Student</button></div>
+     <div class="mode" role="group" aria-label="Regulator">
+       <button type="button" data-reg="dgca" aria-pressed="${S.reg === 'dgca'}">DGCA (India)</button>
+       <button type="button" data-reg="easa" aria-pressed="${S.reg === 'easa'}">EASA (Europe)</button></div>
+     <p class="mode-note">${tr ? 'For AME students and fresh graduates looking for OJT, internships or a first job.' : 'For engineers who hold an AME licence.'} Switching keeps what you typed.</p>
+     <datalist id="authlist">${AUTHS.map(a => `<option value="${a}">`).join('')}</datalist>` +
+    common1 + (tr ? trainee : licensed) + common2;
 }
 
 /* ---------- RESUME ---------- */
@@ -278,11 +332,11 @@ function blocks(sidebar) {
   const B = {};
 
   B.contact = contact.length ? sec('Contact', `<div class="kv" style="grid-template-columns:1fr">${contact.map(c => `<span style="color:inherit;text-transform:none;font-size:inherit;letter-spacing:0;margin:0">${esc(c)}</span>`).join('')}</div>`) : '';
-  B.summary = S.summary.trim() ? sec('Professional Summary', `<p>${esc(S.summary).replace(/\n/g, '<br>')}</p>`) : '';
+  B.summary = S.summary.trim() ? sec(S.mode === 'trainee' ? 'Career Objective' : 'Professional Summary', `<p>${esc(S.summary).replace(/\n/g, '<br>')}</p>`) : '';
 
   const lic = [['Authority', L.authority], ['Licence No.', L.number], ['Category', L.cats.join(', ')], ['Valid until', L.valid], ['Modules', L.modules]]
     .filter(r => String(r[1]).trim());
-  B.licence = lic.length ? sec('AME Licence', `<div class="kv">${lic.map(r => `<span>${r[0]}</span><span><b>${esc(r[1])}</b></span>`).join('')}</div>`) : '';
+  B.licence = lic.length ? sec(REGx().licShort, `<div class="kv">${lic.map(r => `<span>${r[0]}</span><span><b>${esc(r[1])}</b></span>`).join('')}</div>`) : '';
 
   const R = S.ratings.filter(filled);
   B.ratings = R.length ? sec('Type Ratings', sidebar === 'none'
@@ -299,7 +353,7 @@ function blocks(sidebar) {
       ${j.aircraft ? `<div class="item-ac"><b>Aircraft:</b> ${esc(j.aircraft)}</div>` : ''}${ul(lines(j.duties))}</div>`).join('')) : '';
 
   const E = S.edu.filter(filled);
-  B.edu = E.length ? sec('Education & Training', E.map(e => `<div class="item">
+  B.edu = E.length ? sec(S.mode === 'trainee' ? 'Education' : 'Education & Training', E.map(e => `<div class="item">
       <div class="item-top"><b>${esc(e.course)}</b><span class="item-date">${esc(e.year)}</span></div>
       <div class="item-sub">${esc([e.inst, e.result].filter(Boolean).join(' · '))}</div></div>`).join('')) : '';
 
@@ -319,6 +373,23 @@ function blocks(sidebar) {
   const pers = [['Date of birth', p.dob], ['Nationality', p.nationality], ['Passport', p.passport]].filter(r => r[1].trim());
   B.personal = pers.length ? sec('Personal Details', `<div class="kv">${pers.map(r => `<span>${r[0]}</span><span>${esc(r[1])}</span>`).join('')}</div>`) : '';
 
+  const T = S.trainee;
+  const trn = [T.stream, T.inst, T.approval, T.from, T.to, T.status, T.egca].some(x => String(x).trim());
+  B.training = trn ? sec('AME Training', `<div class="item">
+      <div class="item-top"><b>AME Course${T.stream ? ' – ' + esc(T.stream) : ''}</b><span class="item-date">${esc([T.from, T.to].filter(Boolean).join(' – '))}</span></div>
+      <div class="item-sub">${esc([T.inst, T.approval].filter(Boolean).join(' · '))}</div>
+      ${T.status ? `<div class="item-ac"><b>Status:</b> ${esc(T.status)}</div>` : ''}${T.egca ? `<div class="item-ac"><b>${REGx().idRes}:</b> ${esc(T.egca)}</div>` : ''}</div>`) : '';
+  B.dgca = (T.modules.length || T.examNote.trim()) ? sec(REGx().modTitle, (T.modules.length ? (sidebar === 'side'
+      ? `<div class="tags">${T.modules.map(m => `<span>${m} ✓</span>`).join('')}</div>`
+      : `<p><b>Passed:</b> ${T.modules.join(', ')}</p>`) : '') + (T.examNote.trim() ? `<p>${esc(T.examNote)}</p>` : '')) : '';
+  const O = S.ojt.filter(filled);
+  B.ojt = O.length ? sec('OJT & Practical Training', O.map(o => `<div class="item">
+      <div class="item-top"><b>${esc(o.org)}</b><span class="item-date">${esc([o.from, o.to].filter(Boolean).join(' – '))}</span></div>
+      ${o.place ? `<div class="item-sub">${esc(o.place)}</div>` : ''}
+      ${o.aircraft ? `<div class="item-ac"><b>Aircraft:</b> ${esc(o.aircraft)}</div>` : ''}${ul(lines(o.tasks))}</div>`).join('')) : '';
+  B.projects = sec('Projects & Practicals', ul(lines(S.projects)));
+  B.activities = sec('Achievements & Activities', ul(lines(S.activities)));
+
   B.decl = S.decl.on ? `<section class="r-sec decl"><h2>Declaration</h2><div><p>I hereby declare that the information furnished above is true to the best of my knowledge and belief.</p>
     <div class="sign"><span>Place: ${esc(S.decl.place)}<br>Date: ${esc(S.decl.date)}</span><span style="text-align:right">______________________<br>${esc(p.name)}</span></div></div></section>` : '';
   return B;
@@ -337,14 +408,19 @@ function header(t) {
 function renderResume() {
   const t = S.template, el = $('#resume');
   el.className = 'paper t-' + t;
+  const tr = S.mode === 'trainee';
   if (t === 'modern') {
     const B = blocks('side');
-    el.innerHTML = header(t) +
-      `<aside>${B.contact}${B.licence}${B.skills}${B.software}${B.languages}${B.personal}</aside>` +
-      `<main>${B.summary}${B.ratings}${B.auths}${B.jobs}${B.edu}${B.courses}${B.decl}</main>`;
+    el.innerHTML = header(t) + (tr
+      ? `<aside>${B.contact}${B.dgca}${B.skills}${B.software}${B.languages}${B.personal}</aside>` +
+        `<main>${B.summary}${B.training}${B.ojt}${B.projects}${B.edu}${B.courses}${B.activities}${B.decl}</main>`
+      : `<aside>${B.contact}${B.licence}${B.skills}${B.software}${B.languages}${B.personal}</aside>` +
+        `<main>${B.summary}${B.ratings}${B.auths}${B.jobs}${B.edu}${B.courses}${B.decl}</main>`);
   } else {
     const B = blocks('main');
-    el.innerHTML = header(t) + B.summary + B.licence + B.ratings + B.auths + B.jobs + B.edu + B.courses + B.skills + B.languages + B.personal + B.decl;
+    el.innerHTML = header(t) + (tr
+      ? B.summary + B.training + B.dgca + B.ojt + B.projects + B.edu + B.courses + B.skills + B.languages + B.activities + B.personal + B.decl
+      : B.summary + B.licence + B.ratings + B.auths + B.jobs + B.edu + B.courses + B.skills + B.languages + B.personal + B.decl);
   }
   document.querySelectorAll('#designs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
   fit();
@@ -370,17 +446,24 @@ form.addEventListener('change', e => {
   if (t.dataset.cat) {
     const c = new Set(S.licence.cats); t.checked ? c.add(t.dataset.cat) : c.delete(t.dataset.cat);
     S.licence.cats = CATS.filter(x => c.has(x)); renderResume();
+  } else if (t.dataset.mod) {
+    const c = new Set(S.trainee.modules); t.checked ? c.add(t.dataset.mod) : c.delete(t.dataset.mod);
+    S.trainee.modules = MODS.filter(x => c.has(x)); renderResume();
   } else if ('decl' in t.dataset) { S.decl.on = t.checked; renderResume(); }
   else if (t.id === 'photo' && t.files[0]) loadPhoto(t.files[0]);
 });
 form.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.add) { const k = b.dataset.add; S[k].push({...NEW[k]}); redrawList(k, true); }
+  if (b.dataset.reg) { if (S.reg !== b.dataset.reg) { S.reg = b.dataset.reg; renderForm(); renderResume(); } }
+  else if (b.dataset.mode) { if (S.mode !== b.dataset.mode) { S.mode = b.dataset.mode; renderForm(); renderResume(); } }
+  else if (b.dataset.add) { const k = b.dataset.add; S[k].push({...NEW[k]}); redrawList(k, true); }
   else if (b.dataset.del) { const [k, i] = b.dataset.del.split('.'); S[k].splice(+i, 1); redrawList(k); }
   else if (b.dataset.up) { const [k, i] = b.dataset.up.split('.'); const a = S[k]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; redrawList(k); }
   else if (b.id === 'nophoto') { S.personal.photo = ''; renderForm(); renderResume(); }
   else if (b.id === 'sumhelp') {
-    S.summary = 'DGCA-licensed B1 Aircraft Maintenance Engineer with [X] years of line and base maintenance experience on [aircraft types]. Skilled in troubleshooting, defect rectification and scheduled checks as per AMM, MEL and company procedures, with a strong commitment to safety, human factors and on-time performance.';
+    S.summary = S.mode === 'trainee'
+      ? 'Motivated AME trainee ([B1.1/B2]) from a ' + REGx().school + ' institute, seeking on-the-job training to build hands-on skills in line and base maintenance. Trained in aircraft systems, hand tools, AMM/IPC use and safe hangar practices, and eager to learn under licensed engineers with a strong focus on safety and human factors.'
+      : (S.reg === 'easa' ? 'EASA Part-66 licensed B1' : 'DGCA-licensed B1') + ' Aircraft Maintenance Engineer with [X] years of line and base maintenance experience on [aircraft types]. Skilled in troubleshooting, defect rectification and scheduled checks as per AMM, MEL and company procedures, with a strong commitment to safety, human factors and on-time performance.';
     const ta = form.querySelector('[data-k="summary"]'); ta.value = S.summary; ta.focus(); renderResume();
   }
 });
@@ -420,14 +503,17 @@ function alertName() {
 }
 $('#clear').addEventListener('click', () => {
   if (!confirm('Clear all details from the form?')) return;
-  const t = S.template; S = blank(); S.template = t;
-  S.ratings.push({...NEW.ratings}); S.jobs.push({...NEW.jobs}); S.edu.push({...NEW.edu});
+  const t = S.template, m = S.mode, r = S.reg; S = seed(blank()); S.template = t; S.mode = m; S.reg = r;
   renderForm(); renderResume();
 });
 $('#sample').addEventListener('click', () => {
   const t = S.template;
-  S = {
-    template: t,
+  const r = S.reg, easa = r === 'easa';
+  if (S.mode === 'trainee') { S = traineeSample(t); S.reg = r;
+    if (easa) { S.summary = S.summary.replace('a DGCA CAR-147 approved', 'an EASA Part-147 approved'); S.trainee.approval = 'EASA Part-147 approved'; S.trainee.inst = 'Aviation Training Centre, Zagreb'; S.personal.location = 'Zagreb, Croatia'; S.ojt[0].org = 'SkyLine Technics (Part-145)'; S.ojt[0].place = 'Zagreb'; S.ojt[1].place = 'Zagreb'; S.personal.title = 'AME Trainee (B1.1) | EASA Part-147 Graduate'; S.decl.place = 'Zagreb'; }
+    renderForm(); renderResume(); return; }
+  S = {...blank(),
+    template: t, reg: r,
     personal: {name:'Aarav Sharma', title:'B1.1 Licensed Aircraft Maintenance Engineer', phone:'+91 98200 00000', email:'aarav.sharma@email.com',
       location:'Mumbai, India', linkedin:'linkedin.com/in/aarav-sharma', dob:'12 May 1998', nationality:'Indian', passport:'Valid Indian passport (till 2032)', photo:''},
     summary:'DGCA-licensed B1.1 Aircraft Maintenance Engineer with 5 years of line and base maintenance experience on Airbus A320 family and ATR 72 aircraft. Skilled in troubleshooting, defect rectification and scheduled checks as per AMM, MEL and company procedures, with a strong commitment to safety, human factors and on-time performance.',
@@ -450,8 +536,37 @@ $('#sample').addEventListener('click', () => {
     languages: 'English, Hindi, Marathi',
     decl: {on:true, place:'Mumbai', date:''}
   };
+  if (easa) {
+    S.summary = S.summary.replace('DGCA-licensed', 'EASA Part-66 licensed');
+    S.licence = {authority:'Croatian CAA (EASA Part-66)', number:'HR.66.0000', cats:['B1.1'], valid:'Aug 2030', modules:'All B1.1 modules passed'};
+    S.ratings.forEach(x => x.authority = 'EASA');
+    S.personal.location = 'Zagreb, Croatia'; S.jobs[0].org = 'SkyLine Technics (Part-145)'; S.jobs[0].place = 'Zagreb';
+    S.decl.place = 'Zagreb';
+    S.edu[0] = {course:'Part-66 B1.1 Basic Training', inst:'Aviation Training Centre (EASA Part-147)', year:'2019', result:'Completed'};
+  }
   renderForm(); renderResume();
 });
+function traineeSample(t) {
+  return {...seed(blank()), template: t, mode: 'trainee',
+    personal: {name:'Rohan Patil', title:'AME Trainee (B1.1) | CAR-147 Graduate', phone:'+91 98200 00000', email:'rohan.patil@email.com',
+      location:'Thane, India', linkedin:'', dob:'3 Feb 2004', nationality:'Indian', passport:'Valid Indian passport (till 2034)', photo:''},
+    summary:'Motivated AME trainee (B1.1) from a DGCA CAR-147 approved institute, seeking on-the-job training to build hands-on skills in line and base maintenance. Trained in aircraft systems, hand tools, AMM/IPC use and safe hangar practices, and eager to learn under licensed engineers with a strong focus on safety and human factors.',
+    trainee: {stream:'B1.1 (Aeroplanes – Turbine)', inst:'Institute of Aeronautical Engineering, Mumbai', approval:'DGCA CAR-147 approved', from:'Aug 2022', to:'Jul 2025', status:'Completed', egca:'', modules:['M1','M2','M3','M4','M5','M6','M7','M8','M9','M10'], examNote:'M11A, M15 and M17A scheduled for 2027'},
+    ojt: [{org:'SkyLine MRO Pvt Ltd', place:'Mumbai', from:'Jan 2027', to:'Upcoming', aircraft:'A320 family, B737',
+      tasks:'Assist licensed engineers with transit and daily checks\nWheel & brake changes under supervision\nTool control, FOD prevention and hangar safety'},
+      {org:'Institute hangar – practical training', place:'Mumbai', from:'2023', to:'2025', aircraft:'Cessna 152, training engines',
+      tasks:'Sheet-metal repair, riveting and safety wiring\nComponent removal/installation on training aircraft\nEngine strip and rebuild practical'}],
+    projects:'Final-year project: Hydraulic system demonstration rig\nAircraft electrical wiring practical (EWIS)',
+    edu: [{course:'HSC (Science) – Physics, Chemistry, Maths', inst:'Maharashtra State Board', year:'2022', result:'76%'},
+      {course:'SSC', inst:'Maharashtra State Board', year:'2020', result:'84%'}],
+    courses:'Human Factors\nSafety Management System (SMS)\nFirst aid & fire safety',
+    skills:'Hand tools & torque wrenches, Riveting, Safety wiring, Reading AMM & IPC, FOD awareness, Teamwork',
+    software:'MS Office, AMM, IPC',
+    languages:'English, Hindi, Marathi',
+    activities:'Class representative, AME batch 2022–25\nNCC Air Wing B certificate',
+    decl:{on:true, place:'Thane', date:''}
+  };
+}
 window.addEventListener('resize', fit);
 window.addEventListener('afterprint', fit);
 
