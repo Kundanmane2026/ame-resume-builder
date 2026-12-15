@@ -3,11 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>AME Resume Builder</title>
 <meta name="description" content="Free resume builder for Aircraft Maintenance Engineers (AME). Fill in your licence, type ratings and experience, preview live and download a PDF. Your data never leaves your device.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈️</text></svg>">
 <style>
-:root{--ink:#14202e;--muted:#5b6878;--line:#dfe4ea;--bg:#f3f5f8;--card:#fff;--brand:#0b4f8a;--brand2:#e8f1fa;--danger:#b42318}
+:root{color-scheme:light dark;--ink:#14202e;--muted:#5b6878;--line:#dfe4ea;--bg:#f3f5f8;--card:#fff;--field:#fff;--stage:#dde3ea;--brand:#0b4f8a;--brand2:#e8f1fa;--danger:#b42318;--accent:#0b4f8a}
+@media (prefers-color-scheme:dark){
+  :root{--ink:#e6edf3;--muted:#9aa8b6;--line:#34414e;--bg:#12181f;--card:#1b232c;--field:#141b22;--stage:#0b1015;--brand2:#16324d;--danger:#ff7b72;--accent:#7cb8f0}
+  .add,.link{color:var(--accent)!important}
+  .add{border-color:var(--accent)!important}
+  .chip:has(input:checked){border-color:var(--accent)}
+  .fld input:focus,.fld textarea:focus{outline-color:var(--accent)}
+}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -33,7 +41,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
 .fld.full{grid-column:1/-1}
-.fld input,.fld textarea,.fld select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink);font-size:15px;width:100%}
+.fld input,.fld textarea,.fld select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--field);color:var(--ink);font-size:15px;width:100%}
 .fld textarea{resize:vertical;min-height:70px}
 .fld input:focus,.fld textarea:focus{outline:2px solid var(--brand);border-color:transparent}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -41,7 +49,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .chip:has(input:checked){background:var(--brand2);border-color:var(--brand)}
 .entry{border:1px dashed var(--line);border-radius:10px;padding:10px;margin-bottom:10px}
 .entry-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px;color:var(--muted)}
-.entry-head button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 8px;margin-left:4px;cursor:pointer}
+.entry-head button{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:2px 8px;margin-left:4px;cursor:pointer}
 .entry-head button.del{color:var(--danger)}
 .add{width:100%;border:1px dashed var(--brand);background:var(--brand2);color:var(--brand);border-radius:8px;padding:8px;font-weight:600;cursor:pointer}
 .link{background:none;border:0;color:var(--brand);text-decoration:underline;cursor:pointer;padding:0;font-size:13px}
@@ -50,15 +58,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 .side-panel{position:sticky;top:64px;align-self:start;min-width:0}
 .designs{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
 .designs label{font-size:13px;color:var(--muted);margin-right:4px}
-.designs button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 14px;cursor:pointer;font-weight:600}
+.designs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:6px 14px;cursor:pointer;font-weight:600}
 .designs button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
-.stage{overflow:hidden;background:#dde3ea;border-radius:12px;padding:12px}
+.stage{overflow:hidden;background:var(--stage);border-radius:12px;padding:12px}
 .scaler{transform-origin:top left}
 .note{font-size:12px;color:var(--muted);margin-top:8px}
 footer{text-align:center;font-size:12px;color:var(--muted);padding:10px 16px 24px}
 
 /* ---------- RESUME (A4) ---------- */
-.paper{width:794px;min-height:1123px;background:#fff;color:#1d2733;padding:44px 48px;box-shadow:0 2px 14px rgba(0,0,0,.15);font:12.5px/1.45 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.paper{color-scheme:light;--brand:#0b4f8a;width:794px;min-height:1123px;background:#fff;color:#1d2733;padding:44px 48px;box-shadow:0 2px 14px rgba(0,0,0,.15);font:12.5px/1.45 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .paper h1{margin:0;font-size:26px;letter-spacing:.3px}
 .paper .r-title{font-size:13.5px;font-weight:600;color:var(--brand);margin-top:2px}
 .paper .r-contact{color:#4a5563;font-size:12px;margin-top:6px}
@@ -121,7 +129,7 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:10px 16px 24p
   .top .sp{display:none}
   .btn{padding:7px 10px;font-size:14px}
   .tabs{display:flex;position:sticky;top:0;z-index:4;background:var(--bg);padding:8px 10px 0;gap:8px}
-  .tabs button{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px;font-weight:700;cursor:pointer}
+  .tabs button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:9px;font-weight:700;cursor:pointer}
   .tabs button[aria-selected=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
   body[data-view=form] .side-panel{display:none}
   body[data-view=preview] .form{display:none}
